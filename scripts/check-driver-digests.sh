@@ -50,7 +50,7 @@ node_pins=$(pins NODE_ARCHIVE_SHA256)
 node_pin_version=$(sed -n 1p <<<"$node_pins")
 node_archives=$(tail -n +2 <<<"$node_pins" | paste - -)
 if [ "$npm_version" != "$playwright_version" ] || [ "$node_pin_version" != "$node_version" ]; then
-  echo "::error::the pins in $src are for playwright-core '$npm_version' and Node '$node_pin_version', not $playwright_version and $node_version"
+  echo "::error::the pins in $src are for patchright-core '$npm_version' and Node '$node_pin_version', not $playwright_version and $node_version"
   exit 1
 fi
 if [ "$(wc -l <<<"$node_archives")" -ne 6 ]; then
@@ -58,8 +58,8 @@ if [ "$(wc -l <<<"$node_archives")" -ne 6 ]; then
   exit 1
 fi
 
-npm_doc=$(fetch "https://registry.npmjs.org/playwright-core/$npm_version")
-report "playwright-core $npm_version" "$npm_sri" "$(jq -r '.dist.integrity // empty' <<<"$npm_doc")"
+npm_doc=$(fetch "https://registry.npmjs.org/patchright-core/$npm_version")
+report "patchright-core $npm_version" "$npm_sri" "$(jq -r '.dist.integrity // empty' <<<"$npm_doc")"
 
 shasums=$(fetch "https://nodejs.org/dist/v$node_version/SHASUMS256.txt")
 while read -r triple hex; do

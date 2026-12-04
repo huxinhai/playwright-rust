@@ -2,21 +2,20 @@
 // driver acquisition.
 //
 // The prebuilt driver zips died with the azureedge CDN, so the driver is
-// assembled from two artifacts: the `playwright-core` npm tarball and a
+// assembled from two artifacts: the `patchright-core` npm tarball and a
 // pinned Node.js binary (see ADR 0006). This file is std-only so it can be
 // `include!`d by `build.rs` and the cli binary, and unit-tested from the
 // library suite without pulling the download deps into the lib.
 
-/// Node.js runtime bundled with the driver. Must match the upstream
-/// Playwright release's own pin for `PLAYWRIGHT_VERSION` (playwright-python
-/// commits it as `NODE_VERSION` at the matching tag).
+/// Node.js runtime bundled with the driver. Keep this compatible with
+/// the Node.js requirement published by `patchright-core`.
 const NODE_VERSION: &str = "26.13.1";
 
-/// npm's `dist.integrity` for the pinned `playwright-core` tarball, with the
-/// version it belongs to: `npm view playwright-core@<version> dist.integrity`.
+/// npm's `dist.integrity` for the pinned `patchright-core` tarball, with the
+/// version it belongs to: `npm view patchright-core@<version> dist.integrity`.
 const NPM_CORE_INTEGRITY: (&str, &str) = (
-    "1.65.1",
-    "sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==",
+    "1.64.3",
+    "sha512-AikBjQ6CcsEtk7pJGlZ7ITxIInVd0a8HWPtuGjx2Y0Ogb88sj1wqICiYFz4du6fbaLQStLNEnWCmYm5uODsEzQ==",
 );
 
 /// SHA-256 of each Node dist archive, per Node triple, with the Node version
@@ -103,7 +102,7 @@ fn check_digest(url: &str, expected: &str, actual: &str) -> Result<(), AssemblyE
     )))
 }
 
-/// The pinned digest of the `playwright-core` tarball, or `None` when the pin
+/// The pinned digest of the `patchright-core` tarball, or `None` when the pin
 /// belongs to a different driver version.
 #[allow(dead_code)]
 fn npm_core_digest(driver_version: &str) -> Option<PinnedDigest> {
@@ -162,10 +161,10 @@ pub(crate) fn is_windows_platform(playwright_platform: &str) -> bool {
     playwright_platform.starts_with("win32")
 }
 
-/// npm registry URL of the `playwright-core` tarball for a driver version.
+/// npm registry URL of the `patchright-core` tarball for a driver version.
 #[allow(dead_code)]
 fn npm_core_url(driver_version: &str) -> String {
-    format!("https://registry.npmjs.org/playwright-core/-/playwright-core-{driver_version}.tgz")
+    format!("https://registry.npmjs.org/patchright-core/-/patchright-core-{driver_version}.tgz")
 }
 
 /// nodejs.org URL of the Node binary archive for a Node dist triple.
@@ -193,12 +192,12 @@ pub(crate) fn node_exe_name(playwright_platform: &str) -> &'static str {
 }
 
 /// Name of an assembled driver's directory,
-/// `playwright-<version>-<platform>-node<node>`, wherever it is put. The Node
+/// `patchright-<version>-<platform>-node<node>`, wherever it is put. The Node
 /// version is part of it because the driver bundles its runtime: without it,
 /// moving [`NODE_VERSION`] would leave every directory already assembled
 /// running the old Node.
 pub(crate) fn driver_dir_name(version: &str, platform: &str) -> String {
-    format!("playwright-{version}-{platform}-node{NODE_VERSION}")
+    format!("patchright-{version}-{platform}-node{NODE_VERSION}")
 }
 
 /// Where an assembled driver lives under a cache root:
@@ -263,7 +262,7 @@ mod driver_urls_tests {
     fn npm_url_matches_registry_scheme() {
         assert_eq!(
             npm_core_url("1.61.1"),
-            "https://registry.npmjs.org/playwright-core/-/playwright-core-1.61.1.tgz"
+            "https://registry.npmjs.org/patchright-core/-/patchright-core-1.61.1.tgz"
         );
     }
 
@@ -300,7 +299,7 @@ mod driver_urls_tests {
         assert_eq!(
             cached_driver_dir(std::path::Path::new("/c"), "1.63.0", "mac-arm64"),
             std::path::PathBuf::from(format!(
-                "/c/playwright-rust/1.63.0/playwright-1.63.0-mac-arm64-node{NODE_VERSION}"
+                "/c/playwright-rust/1.63.0/patchright-1.63.0-mac-arm64-node{NODE_VERSION}"
             ))
         );
     }
@@ -328,7 +327,7 @@ mod driver_urls_tests {
         let Some(PinnedDigest::Sha512Integrity(sri)) =
             npm_core_digest(env!("PLAYWRIGHT_DRIVER_VERSION"))
         else {
-            panic!("no pinned integrity for the pinned playwright-core");
+            panic!("no pinned integrity for the pinned patchright-core");
         };
         let b64 = sri.strip_prefix("sha512-").expect(sri);
         assert_eq!(b64.len(), 88, "{sri}");

@@ -55,9 +55,9 @@ extra_manifests = [
 [[externals]]
 id = "node_driver"
 kind = "process"
-title = "Playwright driver"
+title = "Patchright driver"
 technology = "Node.js process"
-description = "The official Playwright server, assembled by build.rs from the pinned playwright-core npm package."
+description = "The Patchright server, assembled by build.rs from the pinned patchright-core npm package."
 
 [[externals.relations]]
 from = "playwright_rs.server.playwright_server"

@@ -1,6 +1,6 @@
-// Playwright driver management
+// Patchright driver management
 //
-// Handles locating and managing the Playwright Node.js driver.
+// Handles locating and managing the Patchright Node.js driver.
 // Follows the same architecture as playwright-python, playwright-java, and playwright-dotnet.
 
 use crate::{Error, Result};
@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-/// Get the path to the Playwright driver executable
+/// Get the path to the Patchright driver executable
 ///
 /// The driver directory is located in this order:
 /// 1. `PLAYWRIGHT_DRIVER_PATH` (user override: a directory holding `node`, or
@@ -19,8 +19,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 ///    `playwright-rs install` also populates; the same path as 2 for a
 ///    default build, and the one that still resolves when 2's record is
 ///    stale, as after `cargo install` or a build that skipped the download
-/// 4. Global npm installation (`npm root -g`) (development fallback)
-/// 5. Local npm installation (`npm root`) (development fallback)
+/// 4. Global npm installation of Patchright (`npm root -g`) (development fallback)
+/// 5. Local npm installation of Patchright (`npm root`) (development fallback)
 ///
 /// On top of that, `PLAYWRIGHT_NODE_EXE` replaces the runtime and
 /// `PLAYWRIGHT_CLI_JS` replaces the CLI script, each independently. Setting
@@ -177,10 +177,10 @@ impl BundledDriver {
     /// The full text of [`Error::ServerNotFound`] for this record.
     pub(crate) fn server_not_found_message(&self) -> String {
         format!(
-            "Playwright server not found: no Playwright driver could be located.\n\n\
+            "Playwright server not found: no Patchright driver could be located.\n\n\
             {}\n\n\
             Other ways to provide one:\n  \
-            playwright-rs install   (cargo install playwright-rs --features cli) puts a driver in \
+            playwright-rs install   (cargo install --path crates/playwright --features cli) puts a driver in \
             the user cache, which every build finds\n  \
             PLAYWRIGHT_DRIVER_PATH=<dir>   a directory holding node (node.exe on Windows) and \
             package/cli.js",
@@ -251,7 +251,7 @@ fn try_bundled_driver() -> Result<Option<(PathBuf, PathBuf)>> {
 /// Try to find the driver in the user cache.
 ///
 /// `build.rs` assembles there by default and `playwright-rs install` writes
-/// the same path, `<cache>/playwright-rust/<version>/playwright-<version>-
+/// the same path, `<cache>/playwright-rust/<version>/patchright-<version>-
 /// <platform>-node<node>/`, so this finds a driver from either. It matters on its own
 /// when the bundled lookup fails: a build that skipped or relocated the
 /// download, or a `cargo install`ed binary whose recorded path is gone. The
@@ -322,7 +322,7 @@ fn try_npm_global() -> Result<Option<(PathBuf, PathBuf)>> {
         let npm_root = String::from_utf8_lossy(&output.stdout).trim().to_string();
         let node_modules = PathBuf::from(npm_root);
         if node_modules.exists()
-            && let Ok(paths) = find_playwright_in_node_modules(&node_modules)
+            && let Ok(paths) = find_patchright_in_node_modules(&node_modules)
         {
             return Ok(Some(paths));
         }
@@ -341,7 +341,7 @@ fn try_npm_local() -> Result<Option<(PathBuf, PathBuf)>> {
         let npm_root = String::from_utf8_lossy(&output.stdout).trim().to_string();
         let node_modules = PathBuf::from(npm_root);
         if node_modules.exists()
-            && let Ok(paths) = find_playwright_in_node_modules(&node_modules)
+            && let Ok(paths) = find_patchright_in_node_modules(&node_modules)
         {
             return Ok(Some(paths));
         }
@@ -350,34 +350,14 @@ fn try_npm_local() -> Result<Option<(PathBuf, PathBuf)>> {
     Ok(None)
 }
 
-/// Find Playwright CLI in node_modules directory
-///
-/// Returns (node_executable, cli_js_path)
-fn find_playwright_in_node_modules(node_modules: &Path) -> Result<(PathBuf, PathBuf)> {
-    // Look for playwright or @playwright/test package
-    let playwright_dirs = [
-        node_modules.join("playwright"),
-        node_modules.join("@playwright").join("test"),
-    ];
-
-    for playwright_dir in &playwright_dirs {
-        if !playwright_dir.exists() {
-            continue;
-        }
-
-        // Find cli.js in the package
-        let cli_js = playwright_dir.join("cli.js");
-        if !cli_js.exists() {
-            continue;
-        }
-
-        // Find node executable from PATH
-        if let Ok(node_exe) = find_node_executable() {
-            return Ok((node_exe, cli_js));
-        }
-    }
-
-    Err(Error::ServerNotFound)
+/// Find the Patchright CLI in an npm installation.
+fn find_patchright_in_node_modules(node_modules: &Path) -> Result<(PathBuf, PathBuf)> {
+    let cli_js = ["patchright-core", "patchright"]
+        .into_iter()
+        .map(|package| node_modules.join(package).join("cli.js"))
+        .find(|cli_js| cli_js.is_file())
+        .ok_or(Error::ServerNotFound)?;
+    Ok((find_node_executable()?, cli_js))
 }
 
 /// Find the node executable in PATH or common locations
@@ -428,7 +408,7 @@ fn find_node_executable() -> Result<PathBuf> {
     ))
 }
 
-/// Install Playwright browsers programmatically.
+/// Install browsers programmatically.
 ///
 /// Finds the bundled Playwright driver and runs:
 /// `<driver>/node <driver>/package/cli.js install [browsers...]`
@@ -436,17 +416,17 @@ fn find_node_executable() -> Result<PathBuf> {
 /// # Parameters
 ///
 /// - `browsers` — optional slice of browser names (e.g. `&["chromium", "firefox"]`).
-///   Pass `None` to install all browsers (equivalent to `npx playwright install`).
+///   Pass `None` to install all browsers (equivalent to `npx patchright install`).
 ///   `Some(&[])` sends the same bare `install`, so it also installs the default
 ///   browsers; it is not a no-op probe.
 ///
-/// Installs browsers only, on every platform — matching `npx playwright
+/// Installs browsers only, on every platform — matching `npx patchright
 /// install`. On Linux the browsers also need system libraries (libgtk,
 /// libnss, etc.); use [`install_browsers_with_deps`] to install those
 /// alongside, which runs the system package manager under `sudo`.
 ///
 /// When those libraries are absent the driver says so and still exits 0, as
-/// `npx playwright install` does, so this call succeeds and the browsers
+/// `npx patchright install` does, so this call succeeds and the browsers
 /// fail to launch later. That case is logged at `warn` naming
 /// [`install_browsers_with_deps`]; it is not an error, because installing
 /// the libraries separately (a Docker layer, a base image) is legitimate.
@@ -461,7 +441,7 @@ fn find_node_executable() -> Result<PathBuf> {
 ///
 /// # Errors
 ///
-/// - [`Error::ServerNotFound`] if the Playwright driver cannot be located.
+/// - [`Error::ServerNotFound`] if the Patchright driver cannot be located.
 /// - [`Error::DriverMisconfigured`] if a driver override environment variable
 ///   is set but does not point at an existing file.
 /// - [`Error::LaunchFailed`] if the installation process exits with a non-zero
@@ -488,10 +468,10 @@ pub async fn install_browsers(browsers: Option<&[&str]>) -> Result<()> {
     install_browsers_impl(browsers, /* with_deps_forced */ false).await
 }
 
-/// Install Playwright browsers and their system dependencies.
+/// Install browsers and their system dependencies.
 ///
 /// Identical to [`install_browsers`] but always passes `--with-deps` to the
-/// Playwright CLI, regardless of the current operating system. This is the
+/// Patchright CLI, regardless of the current operating system. This is the
 /// recommended call for CI environments where system libraries may be missing.
 /// Installing those libraries invokes the system package manager under `sudo`.
 ///
@@ -505,7 +485,7 @@ pub async fn install_browsers(browsers: Option<&[&str]>) -> Result<()> {
 ///
 /// # Errors
 ///
-/// - [`Error::ServerNotFound`] if the Playwright driver cannot be located.
+/// - [`Error::ServerNotFound`] if the Patchright driver cannot be located.
 /// - [`Error::DriverMisconfigured`] if a driver override environment variable
 ///   is set but does not point at an existing file.
 /// - [`Error::LaunchFailed`] if the installation process exits with a non-zero

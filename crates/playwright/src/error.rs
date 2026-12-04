@@ -9,7 +9,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum Error {
-    /// No Playwright driver could be located
+    /// No Patchright driver could be located
     ///
     /// The crate's build script normally assembles the driver at compile
     /// time. The message says what became of that driver for this build:
@@ -55,7 +55,7 @@ pub enum Error {
         playwright_rs::install_browsers(Some(&[\"{browser_name}\"])).await\n  \
         (see the crate's install-browsers example)\n\n\
         Or as a one-off shell command:\n  \
-        npx playwright@{playwright_version} install {browser_name}\n  \
+        npx patchright@{playwright_version} install {browser_name}\n  \
         (the version must match the bundled driver; avoid hardcoding it in CI)\n\n\
         See: https://playwright.dev/docs/browsers"
     )]

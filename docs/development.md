@@ -17,9 +17,9 @@ start at the [README](../README.md) and [docs.rs](https://docs.rs/playwright-rs)
   `rustup target add wasm32-unknown-unknown`.
 
 No system Node.js is needed for the normal build: the build script downloads
-the pinned Playwright driver together with its own Node runtime. (With
+the pinned Patchright driver together with its own Node runtime. (With
 `PLAYWRIGHT_SKIP_DRIVER_DOWNLOAD` set, driver resolution falls through to an
-npm-installed playwright, which does need one.) At runtime,
+npm-installed `patchright-core` or `patchright`, which does need one.) At runtime,
 `PLAYWRIGHT_DRIVER_PATH` points at a different driver directory,
 `PLAYWRIGHT_NODE_EXE` swaps the runtime that runs the driver's `cli.js`, and
 `PLAYWRIGHT_CLI_JS` swaps the script; the rustdoc on
@@ -28,7 +28,7 @@ npm-installed playwright, which does need one.) At runtime,
 ## Building from source
 
 ```bash
-git clone https://github.com/padamson/playwright-rust.git
+git clone https://github.com/huxinhai/playwright-rust.git
 cd playwright-rust
 
 # Install the pre-commit hooks (prek runs the repo's .pre-commit-config.yaml)
@@ -38,7 +38,7 @@ prek install --overwrite
 cargo build
 ```
 
-The build script assembles the Playwright driver into the user cache
+The build script assembles the Patchright driver into the user cache
 (`~/.cache/playwright-rust/<version>/` on Linux, `~/Library/Caches/` on
 macOS, `%LOCALAPPDATA%` on Windows), the same place `playwright-rs install`
 and the runtime lookup use, so one download serves every target directory,
@@ -53,7 +53,7 @@ browser. CI caches the user-cache directory alongside the browsers.
 After building, install browsers with the in-repo example:
 
 ```bash
-cargo run --package playwright-rs --example install-browsers -- chromium firefox webkit
+cargo run --package playwright-rs --example install-browsers -- chromium
 ```
 
 Pass `--with-deps` on Linux CI to also install the system libraries the
@@ -118,11 +118,18 @@ The next candidates are `protocol/frame.rs` (about 2700 lines) and
 ## Running tests
 
 ```bash
-cargo nextest run                                     # all tests
-cargo nextest run -p playwright-rs --lib              # unit tests only (~2s, no browsers)
-cargo nextest run -p playwright-rs -E 'test(locator)' # pattern match
-cargo test --doc --workspace                          # doc-tests (compile-checked)
+cargo test -p playwright-rs --test patchright_smoke_test
+cargo nextest run -p playwright-rs --lib
+cargo test --doc --workspace
 ```
+
+The inherited integration suite also covers Playwright-specific behaviors,
+including browser console events and Firefox/WebKit. To run that suite
+locally, install `playwright-core@1.65.1` with npm and install its browsers
+with `node /path/to/playwright-core/cli.js install chromium firefox webkit`.
+Run `cargo nextest run --workspace --all-features -E 'not binary(patchright_smoke_test)'`
+with `PLAYWRIGHT_NODE_EXE=node` and `PLAYWRIGHT_CLI_JS` pointing at that
+`cli.js`. The GitHub test workflow runs the Patchright smoke test first.
 
 ## Mutation testing
 

@@ -20,7 +20,7 @@
 //! - `verify-driver-version` — checks that every source/CI reference to
 //!   the bundled Playwright version (rustdoc/example install hints,
 //!   workflow cache keys) matches `PLAYWRIGHT_VERSION` in
-//!   `crates/playwright/build.rs`. The README is excluded on purpose.
+//!   `crates/playwright/build.rs`.
 //! - `verify-changelog-links` — checks that each per-crate CHANGELOG's
 //!   reference-link footer matches its version headings, so a release
 //!   can't leave `[X.Y.Z]` rendering as literal text.
@@ -48,7 +48,7 @@ enum Cmd {
         /// Output zip path (defaults to the fixture location).
         #[arg(
             long,
-            default_value = "crates/playwright-rs-trace/tests/fixtures/basic.trace.zip"
+            default_value = "crates/playwright-rs-trace/tests/fixtures/patchright.trace.zip"
         )]
         out: PathBuf,
     },
@@ -630,43 +630,24 @@ fn verify_driver_version() -> Result<()> {
     let root = workspace_root();
     let expected = read_driver_version(&root)?;
 
-    // (file, prefixes whose trailing version must equal `expected`). The README
-    // is deliberately absent: it mirrors the latest crates.io release, which may
-    // lag the in-tree (unreleased) driver version until the next release. Same
-    // reason for `hero.rs`'s `PLAYWRIGHT_RELEASED` — only its `PLAYWRIGHT_DEV`
-    // (which tracks main HEAD) is anchored below.
-    // Install guidance no longer pins `npx playwright@X.Y.Z` anywhere; the
-    // `playwright@` anchors that remain are claims about which driver a file
-    // was verified against, which rot the same way a stale install command did.
+    // (file, prefixes whose trailing version must equal `expected`).
     let targets: &[(&str, &[&str])] = &[
+        ("README.md", &["badge/Patchright-"]),
         (
             "crates/playwright-rs-trace/tests/parse_fixture.rs",
-            &["playwright@"],
+            &["patchright@"],
         ),
-        ("crates/playwright-rs-trace/src/lib.rs", &["playwright@"]),
-        ("crates/playwright/src/protocol/root.rs", &["playwright@"]),
-        (
-            ".github/workflows/test.yml",
-            &["pw-driver-", "playwright-browsers-"],
-        ),
-        (
-            ".github/workflows/release.yml",
-            &["pw-driver-", "playwright-browsers-"],
-        ),
-        (
-            ".github/workflows/pages.yml",
-            &["pw-driver-", "playwright-browsers-"],
-        ),
-        // Site dev-build driver badge + its e2e assertion, both tracking main
-        // HEAD. Anchored so `PLAYWRIGHT_RELEASED` (the published-release driver,
-        // which lags) is left out.
+        ("crates/playwright/src/protocol/root.rs", &["patchright@"]),
+        (".github/workflows/test.yml", &["patchright-browsers-"]),
+        (".github/workflows/release.yml", &["patchright-browsers-"]),
+        (".github/workflows/pages.yml", &["patchright-browsers-"]),
         (
             "crates/site/src/components/hero.rs",
-            &["PLAYWRIGHT_DEV: &str = \""],
+            &["PATCHRIGHT_VERSION: &str = \""],
         ),
         (
             "crates/site-e2e/tests/landing_page.rs",
-            &["alt='Playwright "],
+            &["alt='Patchright "],
         ),
     ];
 
@@ -689,8 +670,7 @@ fn verify_driver_version() -> Result<()> {
         bail!(
             "verify-driver-version: {} reference(s) disagree with build.rs \
              PLAYWRIGHT_VERSION = {expected}:\n{}\n\
-             Bump them to {expected}. (The README is excluded on purpose — it \
-             tracks the published crates.io release.)",
+             Bump them to {expected}.",
             drift.len(),
             drift.join("\n"),
         );
@@ -993,10 +973,17 @@ fn spec_problems(
     Ok((listed.len(), problems))
 }
 
-/// Fetch every spec file upstream publishes at this driver's tag.
+/// Fetch the Playwright protocol spec at the source commit used by Patchright.
 fn fetch_spec_files(version: &str) -> Result<Vec<(String, Vec<u8>)>> {
+    let package_url = format!("https://registry.npmjs.org/patchright-core/{version}");
+    let package: serde_json::Value =
+        serde_json::from_str(&fetch(&package_url)?).context("parse Patchright npm metadata")?;
+    let source_commit = package["gitHead"]
+        .as_str()
+        .filter(|sha| sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .context("Patchright npm metadata has no valid Playwright source commit")?;
     let listing = format!(
-        "https://api.github.com/repos/microsoft/playwright/contents/packages/protocol/spec?ref=v{version}"
+        "https://api.github.com/repos/microsoft/playwright/contents/packages/protocol/spec?ref={source_commit}"
     );
     let entries: serde_json::Value =
         serde_json::from_str(&fetch(&listing)?).context("parse the spec directory listing")?;

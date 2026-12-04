@@ -19,7 +19,7 @@ fn test_browser_not_installed_error_type_exists() {
     // Verify the error contains helpful information
     let error_message = error.to_string();
     assert!(error_message.contains("chromium"));
-    assert!(error_message.contains("npx playwright"));
+    assert!(error_message.contains("npx patchright"));
 }
 
 /// Test that BrowserNotInstalled error includes the PLAYWRIGHT_VERSION constant
@@ -55,7 +55,7 @@ fn test_browser_not_installed_includes_install_command() {
     let error_message = error.to_string();
 
     // Error should include the install command with version
-    let expected_command = format!("npx playwright@{} install", PLAYWRIGHT_VERSION);
+    let expected_command = format!("npx patchright@{} install", PLAYWRIGHT_VERSION);
     assert!(
         error_message.contains(&expected_command),
         "Error message should contain install command: {}",
@@ -81,7 +81,7 @@ fn test_browser_not_installed_error_is_helpful() {
     // Should lead with the version-safe crate-native path, and keep the
     // one-off npx command with a warning against hardcoding it
     assert!(error_message.contains("install_browsers"));
-    assert!(error_message.contains("npx playwright"));
+    assert!(error_message.contains("npx patchright"));
     assert!(error_message.contains("hardcod"));
 }
 

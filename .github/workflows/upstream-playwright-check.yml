@@ -1,12 +1,12 @@
-name: Upstream Playwright Check
+name: Upstream Patchright Check
 
-# Polls microsoft/playwright for new releases and opens a tracking issue
+# Polls npm for new patchright-core releases and opens a tracking issue
 # when our bundled driver version is behind upstream. Issue-only — does
 # not auto-bump because driver bumps can carry browser-binary changes,
 # protocol-schema deltas, or platform-support drops (e.g. macOS 14
 # WebKit removal in 1.59) that need human review.
 #
-# Also probes the driver-assembly download URLs (npm playwright-core +
+# Also probes the driver-assembly download URLs (npm patchright-core +
 # the pinned Node binary for all six platforms) on the same cadence, and
 # compares the digests pinned for them with the published ones.
 # Upstream URL breakage arrives with zero change on our side — the
@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   check-upstream:
-    name: Check microsoft/playwright for new release
+    name: Check patchright-core for new release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -50,18 +50,11 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Bundled driver version: $version"
 
-      - name: Fetch latest microsoft/playwright release
+      - name: Fetch latest patchright-core release
         id: upstream
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # Latest non-prerelease tag; strip leading "v" to compare against build.rs
-          latest=$(gh release view --repo microsoft/playwright --json tagName --jq '.tagName' | sed -E 's/^v//')
-          if [ -z "$latest" ]; then
-            echo "::error::could not read the latest microsoft/playwright release tag"
-            exit 1
-          fi
+          latest=$(curl -fsS --max-time 30 --retry 2 https://registry.npmjs.org/patchright-core/latest | jq -er '.version | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))')
           echo "version=$latest" >> "$GITHUB_OUTPUT"
           echo "Latest upstream release: $latest"
 
@@ -74,11 +67,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          title="Driver bump: Playwright ${UPSTREAM} available (we ship ${CURRENT})"
+          title="Driver bump: Patchright ${UPSTREAM} available (we ship ${CURRENT})"
 
           # Idempotent: if an open issue already tracks this exact upstream
           # version, skip. Match on title to avoid spamming weekly.
-          existing=$(gh issue list --label upstream-playwright-bump \
+          existing=$(gh issue list --label upstream-patchright-bump \
             --state open --search "in:title ${UPSTREAM}" \
             --json number,title \
             --jq '.[] | select(.title == "'"${title}"'") | .number' | head -n1)
@@ -89,17 +82,17 @@ jobs:
           fi
 
           # Ensure the label exists (idempotent — ignore failure if it does)
-          gh label create upstream-playwright-bump \
-            --description "Tracking issues for upstream Playwright driver version bumps" \
+          gh label create upstream-patchright-bump \
+            --description "Tracking issues for upstream Patchright driver version bumps" \
             --color "1d76db" 2>/dev/null || true
 
           # Render the body to a file to avoid YAML/shell quoting issues
           cat > /tmp/issue-body.md <<EOF
-          Microsoft Playwright **${UPSTREAM}** is the current upstream release; this repo bundles **${CURRENT}** via \`crates/playwright/build.rs\`.
+          Patchright **${UPSTREAM}** is the current upstream release; this repo bundles **${CURRENT}** via \`crates/playwright/build.rs\`.
 
           ## How to bump
 
-          Follow the \`driver-bump\` skill, [.claude/skills/driver-bump/SKILL.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/.claude/skills/driver-bump/SKILL.md): establish the delta across the protocol spec, the upstream API docs and source, and playwright-python; port the upstream regression test for any fix that reaches the crate; move the version where \`cargo xtask verify-driver-version\` says; re-record the trace fixture.
+          Update the driver version and npm integrity pin. Run \`cargo xtask sync-protocol-spec\` and review the wire changes, then exercise the browser installation and integration tests against the new Patchright tarball. Run \`cargo xtask verify-driver-version\` before opening the bump PR.
 
           The release notes are not the delta. The driver drops parameters it does not recognize rather than rejecting them, so a rename is silent: **read \`git diff protocol-spec\` after \`cargo xtask sync-protocol-spec\`**. 1.63 renamed every \`tracingStart\` capture parameter and traces came out empty with the suite green; 1.64 changed the trace call ids and format without a mention.
 
@@ -111,7 +104,7 @@ jobs:
           EOF
 
           gh issue create \
-            --label upstream-playwright-bump \
+            --label upstream-patchright-bump \
             --title "${title}" \
             --body-file /tmp/issue-body.md
 
@@ -133,12 +126,12 @@ jobs:
             echo "::error::could not read PLAYWRIGHT_VERSION or NODE_VERSION from source"
             exit 1
           fi
-          echo "Probing driver sources for playwright-core $pw + Node $node"
+          echo "Probing driver sources for patchright-core $pw + Node $node"
 
           # URL scheme mirrors src/build_support/driver_urls.rs (unit-tested
           # there); this probe checks the artifacts still exist upstream.
           urls=(
-            "https://registry.npmjs.org/playwright-core/-/playwright-core-$pw.tgz"
+            "https://registry.npmjs.org/patchright-core/-/patchright-core-$pw.tgz"
             "https://nodejs.org/dist/v$node/node-v$node-darwin-x64.tar.gz"
             "https://nodejs.org/dist/v$node/node-v$node-darwin-arm64.tar.gz"
             "https://nodejs.org/dist/v$node/node-v$node-linux-x64.tar.gz"

@@ -69,9 +69,9 @@ model {
     description 'The browser processes the driver launches and controls; never spoken to directly from Rust.'
     technology 'Chromium, Firefox, WebKit'
   }
-  node_driver = process 'Playwright driver' {
+  node_driver = process 'Patchright driver' {
     #external
-    description 'The official Playwright server, assembled by build.rs from the pinned playwright-core npm package.'
+    description 'The Patchright server, assembled by build.rs from the pinned patchright-core npm package.'
     technology 'Node.js process'
   }
   playwright_rs = container 'playwright-rs' {

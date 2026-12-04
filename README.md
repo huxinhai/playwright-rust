@@ -2,18 +2,36 @@
 
 [![crates.io](https://img.shields.io/crates/v/playwright-rs.svg)](https://crates.io/crates/playwright-rs)
 [![docs.rs](https://docs.rs/playwright-rs/badge.svg)](https://docs.rs/playwright-rs)
-[![CI](https://github.com/padamson/playwright-rust/actions/workflows/test.yml/badge.svg)](https://github.com/padamson/playwright-rust/actions/workflows/test.yml)
+[![CI](https://github.com/huxinhai/playwright-rust/actions/workflows/test.yml/badge.svg)](https://github.com/huxinhai/playwright-rust/actions/workflows/test.yml)
 [![License](https://img.shields.io/crates/l/playwright-rs)](LICENSE)
-[![Playwright](https://img.shields.io/badge/Playwright-1.65.1-45ba4b)](https://playwright.dev)
+[![Patchright](https://img.shields.io/badge/Patchright-1.64.3-45ba4b)](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright)
 [![skills.sh](https://skills.sh/b/padamson/playwright-rust)](https://skills.sh/padamson/playwright-rust)
 
-> Rust language bindings for [Microsoft Playwright](https://playwright.dev) — the industry standard for cross-browser end-to-end testing.
+> Rust bindings with the Playwright API and the
+> [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) driver.
 
-**Status:** Pre-1.0, API stabilizing. See [coverage](#coverage) for the path to v1.0.
+This fork bundles Patchright **1.64.3**. The Rust crate is still named
+`playwright-rs` and callers still use `playwright_rs::Playwright`.
 
-> This README describes the latest published release on crates.io. For
-> unreleased changes on `main`, see the
-> [CHANGELOG](crates/playwright/CHANGELOG.md) under `[Unreleased]`.
+From this fork's checkout, install the matching Chromium build:
+
+```bash
+cargo run --locked -p playwright-rs --example install-browsers -- chromium
+```
+
+On Linux, add `--with-deps` to install Chromium's system dependencies.
+Patchright supports Chromium-based browsers. Its Chromium driver does not
+emit Playwright's browser console events.
+
+To use a local checkout of this fork from another Cargo project, point the
+dependency at its crate directory:
+
+```toml
+playwright-rs = { path = "../playwright-rust/crates/playwright" }
+```
+
+The crates.io badges and published version examples below describe the
+upstream `playwright-rs` release.
 
 ## Why playwright-rust?
 
@@ -160,7 +178,7 @@ binary, see below).
 
 ### Browser installation (required)
 
-Browsers install once; the library bundles a specific Playwright driver,
+Browsers install once; this fork bundles a specific Patchright driver,
 and each release expects matching browser builds. Install through the crate
 so the match is guaranteed and the browser version rides `Cargo.lock`.
 `cargo run --example` only finds examples in *your* package, so add one:
@@ -171,8 +189,8 @@ so the match is guaranteed and the browser version rides `Cargo.lock`.
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // ...with_deps also installs the system libraries the browsers need
     // (sudo package manager). Linux wants it: without it they install and
-    // then fail to launch. `Some(&["chromium"])` narrows the set.
-    playwright_rs::install_browsers_with_deps(None).await?;
+    // then fail to launch. Chromium is the supported browser for Patchright.
+    playwright_rs::install_browsers_with_deps(Some(&["chromium"])).await?;
     Ok(())
 }
 ```
@@ -193,8 +211,8 @@ own Node.js runtime, so no setup-node step is needed. For setup scripts and
 Docker builds, call
 [`install_browsers`](https://docs.rs/playwright-rs/latest/playwright_rs/fn.install_browsers.html)
 directly. Outside a Cargo project, the `cli` feature provides an installer
-binary (`cargo install playwright-rs --features cli`, then
-`playwright-rs install`).
+binary. From this fork's checkout, run `cargo install --path crates/playwright
+--features cli`, then `playwright-rs install chromium`.
 
 The driver itself (about 130 MB) is assembled by the crate's build script
 the first time the crate compiles, so that step needs network access and

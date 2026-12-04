@@ -3,21 +3,12 @@ use leptos::prelude::*;
 use super::icons::{self, Icon};
 use super::links::{ARCHITECTURE, CRATES_IO, DOCS_RS, GITHUB};
 
-// Playwright driver bundled by the latest crates.io release vs. by main HEAD.
-// Bump these at release time, alongside the install version (snippets/install.toml).
-const PLAYWRIGHT_RELEASED: &str = "1.65.1";
-const PLAYWRIGHT_DEV: &str = "1.65.1";
+// Patchright driver bundled by this checkout.
+const PATCHRIGHT_VERSION: &str = "1.64.3";
 
 #[component]
 pub fn Hero() -> impl IntoView {
-    // The dev (main HEAD) build is unreleased and bundles a newer driver, so its
-    // badges differ from a published release snapshot.
     let is_dev = crate::version::is_dev();
-    let playwright = if is_dev {
-        PLAYWRIGHT_DEV
-    } else {
-        PLAYWRIGHT_RELEASED
-    };
 
     view! {
         <header id="hero" class="flex flex-col items-center px-6 pt-24 pb-16 text-center">
@@ -62,8 +53,8 @@ pub fn Hero() -> impl IntoView {
                     <img alt="docs.rs" src="https://docs.rs/playwright-rs/badge.svg"/>
                 </a>
                 <img
-                    alt=format!("Playwright {playwright}")
-                    src=format!("https://img.shields.io/badge/Playwright-{playwright}-45ba4b")
+                    alt=format!("Patchright {PATCHRIGHT_VERSION}")
+                    src=format!("https://img.shields.io/badge/Patchright-{PATCHRIGHT_VERSION}-45ba4b")
                 />
             </div>
 

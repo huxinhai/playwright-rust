@@ -1,7 +1,7 @@
 //! Build script for playwright-rs
 //!
-//! Assembles the Playwright Node.js driver from two artifacts — the
-//! `playwright-core` npm tarball (registry.npmjs.org) and a pinned Node.js
+//! Assembles the Patchright Node.js driver from two artifacts — the
+//! `patchright-core` npm tarball (registry.npmjs.org) and a pinned Node.js
 //! binary (nodejs.org) — into the same `node` + `package/` layout the old
 //! prebuilt CDN zip provided (see ADR 0006; the prebuilt zips were
 //! discontinued when the azureedge CDN shut down). The runtime side
@@ -10,7 +10,7 @@
 //!
 //! By default the driver lands in the user cache, at the same version-keyed
 //! path `playwright-rs install` writes and the runtime lookup probes
-//! (`<cache>/playwright-rust/<version>/playwright-<version>-<platform>-node<node>`; see
+//! (`<cache>/playwright-rust/<version>/patchright-<version>-<platform>-node<node>`; see
 //! ADR 0007). One download then serves every target directory, every
 //! cargo-mutants copy, and every workspace on the machine, and a consumer
 //! that has built once is offline-safe. The assembled files are watched, so
@@ -35,7 +35,7 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
-const PLAYWRIGHT_VERSION: &str = "1.65.1";
+const PLAYWRIGHT_VERSION: &str = "1.64.3";
 
 // Download + assembly logic shared with the cli binary (`src/bin/
 // playwright_rs.rs`); pulls in the pure URL/platform mapping from
@@ -94,13 +94,13 @@ fn main() {
     }
 
     println!(
-        "cargo:warning=Assembling Playwright driver {PLAYWRIGHT_VERSION} (Node {NODE_VERSION}) for {platform}..."
+        "cargo:warning=Assembling Patchright driver {PLAYWRIGHT_VERSION} (Node {NODE_VERSION}) for {platform}..."
     );
 
     match assemble_driver(&driver_dir, PLAYWRIGHT_VERSION, platform) {
         Ok(()) => {
             println!(
-                "cargo:warning=Playwright driver assembled at {}",
+                "cargo:warning=Patchright driver assembled at {}",
                 driver_dir.display()
             );
             predate_invocation(&[&node_exe, &cli_js]);
@@ -108,24 +108,24 @@ fn main() {
             watch(&[&node_exe, &cli_js]);
         }
         Err(AssemblyError::Pin(message)) => {
-            println!("cargo::error=Playwright driver not assembled: {message}");
+            println!("cargo::error=Patchright driver not assembled: {message}");
             println!(
-                "cargo::error=If you supply your own driver (PLAYWRIGHT_DRIVER_PATH, or playwright from npm), set PLAYWRIGHT_SKIP_DRIVER_DOWNLOAD=1 to skip this download."
+                "cargo::error=If you supply your own driver (PLAYWRIGHT_DRIVER_PATH, or patchright-core from npm), set PLAYWRIGHT_SKIP_DRIVER_DOWNLOAD=1 to skip this download."
             );
         }
         Err(AssemblyError::Other(e)) => {
             // Compile anyway (same shape as the skip path): the runtime
             // resolution chain can still find a driver via PLAYWRIGHT_DRIVER_PATH
-            // or an npm-installed playwright, and a build without one fails at
+            // or an npm-installed Patchright, and a build without one fails at
             // launch with ServerNotFound instead of a cryptic missing-env-var
             // compile error in downstream crates. Nothing is watched on this
             // path, so the failure is sticky until a knob changes or
             // `cargo clean -p playwright-rs`; watching files that do not exist
             // would rerun this script, and retry the download, on every cargo
             // invocation.
-            println!("cargo:warning=Failed to assemble Playwright driver: {e}");
+            println!("cargo:warning=Failed to assemble Patchright driver: {e}");
             println!(
-                "cargo:warning=Set PLAYWRIGHT_DRIVER_PATH to a driver directory, or install one via npm."
+                "cargo:warning=Set PLAYWRIGHT_DRIVER_PATH to a driver directory, or install patchright-core via npm."
             );
             set_absent_env_vars(platform, "failed");
         }

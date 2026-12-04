@@ -8,16 +8,16 @@ browser.
 
 ## Regenerate
 
-When the trace format changes (Playwright minor version bump that
-moves the format past v9) or when fixture content needs updating,
-regenerate via:
+When the bundled driver or fixture content changes, regenerate via:
 
 ```bash
 cargo xtask regenerate-trace-fixture
 ```
 
 This drives a real Chromium session through `playwright-rs::Tracing`
-and writes the resulting zip back to this directory. The xtask binary
+and writes `patchright.trace.zip`. The `basic*.trace.zip` fixtures record
+earlier Playwright versions and cover features including console events.
+The xtask binary
 is a sibling workspace member (`crates/xtask/`) — see its
 [`src/main.rs`](../../../xtask/src/main.rs) for what's recorded.
 

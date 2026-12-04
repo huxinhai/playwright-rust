@@ -142,9 +142,9 @@ jobs:
             ~/.cache/playwright-rust
             ~/Library/Caches/ms-playwright
             ~/Library/Caches/playwright-rust
-          key: ${{ runner.os }}-${{ steps.image.outputs.os }}-playwright-browsers-1.65.1-v5
+          key: ${{ runner.os }}-${{ steps.image.outputs.os }}-patchright-browsers-1.64.3-v5
           restore-keys: |
-            ${{ runner.os }}-${{ steps.image.outputs.os }}-playwright-browsers-1.65.1-v5
+            ${{ runner.os }}-${{ steps.image.outputs.os }}-patchright-browsers-1.64.3-v5
 
       - name: Cache Playwright driver and browsers (Windows)
         if: runner.os == 'Windows'
@@ -153,9 +153,9 @@ jobs:
           path: |
             ~\AppData\Local\ms-playwright
             ~\AppData\Local\playwright-rust
-          key: ${{ runner.os }}-${{ steps.image.outputs.os }}-playwright-browsers-1.65.1-v5
+          key: ${{ runner.os }}-${{ steps.image.outputs.os }}-patchright-browsers-1.64.3-v5
           restore-keys: |
-            ${{ runner.os }}-${{ steps.image.outputs.os }}-playwright-browsers-1.65.1-v5
+            ${{ runner.os }}-${{ steps.image.outputs.os }}-patchright-browsers-1.64.3-v5
 
       - name: Install cargo-nextest
         uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
@@ -171,11 +171,29 @@ jobs:
         timeout-minutes: 5
         run: ./scripts/quiesce-apt.sh
 
-      - name: Install Playwright browsers
+      - name: Install Patchright Chromium
         # Bounded because a contended apt blocks indefinitely rather than
         # failing; this stalled the 0.16.0 release twice with no output.
         timeout-minutes: 15
-        run: cargo run --release --bin playwright-rs --features cli -- install chromium firefox webkit${{ runner.os == 'Linux' && ' --with-deps' || '' }}
+        run: cargo run --release --bin playwright-rs --features cli -- install chromium${{ runner.os == 'Linux' && ' --with-deps' || '' }}
+
+      - name: Test the bundled Patchright driver
+        run: cargo test --locked -p playwright-rs --test patchright_smoke_test --target ${{ matrix.target }}
+
+      # The upstream suite asserts behavior outside Patchright's Chromium support,
+      # including console events and cross-browser parity. Keep that coverage on
+      # an explicit Playwright fixture using the Rust driver's override.
+      - name: Install the Playwright compatibility fixture
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture_dir="$RUNNER_TEMP/playwright-compat"
+          npm install --prefix "$fixture_dir" --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+          cli="$fixture_dir/node_modules/playwright-core/cli.js"
+          node "$cli" install chromium firefox webkit${{ runner.os == 'Linux' && ' --with-deps' || '' }}
+          echo "PLAYWRIGHT_NODE_EXE=node" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_CLI_JS=$cli" >> "$GITHUB_ENV"
 
       - name: Run tests
         # Same feature set as the push gate, so the run that precedes a
@@ -185,7 +203,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cargo nextest run --workspace --all-features --profile ci --target ${{ matrix.target }} 2>&1 | tee nextest-main.log
+          cargo nextest run --workspace --all-features --profile ci --target ${{ matrix.target }} -E 'not binary(patchright_smoke_test)' 2>&1 | tee nextest-main.log
 
       # A flake in the run that gates a publish is worth knowing about
       # before the tag goes out, not after.

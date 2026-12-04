@@ -1,4 +1,4 @@
-// Driver assembly: download the `playwright-core` npm tarball plus a pinned
+// Driver assembly: download the `patchright-core` npm tarball plus a pinned
 // Node.js binary and lay them out exactly like the discontinued prebuilt zip
 // (`<dir>/node[.exe]` + `<dir>/package/cli.js`), so the runtime launch path
 // is unchanged (see ADR 0006).
@@ -50,7 +50,7 @@ fn assemble_driver(
     })?;
     let npm_digest = npm_core_digest(driver_version).ok_or_else(|| {
         AssemblyError::Pin(format!(
-            "no pinned digest for playwright-core {driver_version}; update \
+            "no pinned digest for patchright-core {driver_version}; update \
              NPM_CORE_INTEGRITY in driver_urls.rs"
         ))
     })?;

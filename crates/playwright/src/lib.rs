@@ -267,16 +267,16 @@ mod task;
 pub mod testing;
 mod tty_guard;
 
-/// Playwright server version bundled with this crate.
+/// Patchright driver version bundled with this crate.
 ///
 /// This version determines which browser builds are compatible. Install
 /// browsers through [`install_browsers`] / [`install_browsers_with_deps`]
 /// (or the `cli` feature's `playwright-rs install` binary), which always
-/// match this version. An `npx playwright@<version> install` works only
+/// match this version. An `npx patchright@<version> install` works only
 /// while `<version>` equals this constant, and goes stale when the crate
 /// bumps.
 ///
-/// See: <https://playwright.dev/docs/browsers>
+/// See: <https://github.com/Kaliiiiiiiiii-Vinyzu/patchright>
 pub const PLAYWRIGHT_VERSION: &str = env!("PLAYWRIGHT_DRIVER_VERSION");
 
 /// Default timeout in milliseconds for Playwright operations.

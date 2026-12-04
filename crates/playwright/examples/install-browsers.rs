@@ -1,4 +1,4 @@
-// Install browsers matching the bundled Playwright driver
+// Install browsers matching the bundled Patchright driver
 //
 // Copy this file into your own examples/ directory and run it in CI
 // (in a workspace, add `-p <your-package>`):
@@ -9,7 +9,7 @@
 //
 // Pass `--with-deps` to also install the system libraries the browsers
 // need (Linux CI typically wants this; it runs the package manager under
-// sudo). Without it, only browsers install — matching `npx playwright
+// sudo). Without it, only browsers install — matching `npx patchright
 // install` on every platform.
 
 use playwright_rs::{install_browsers, install_browsers_with_deps};

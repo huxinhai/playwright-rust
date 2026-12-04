@@ -1,9 +1,9 @@
 # Vendored Playwright protocol spec
 
 The wire contract this crate implements, taken verbatim from
-`packages/protocol/spec/` in the Playwright repository at the tag of the
-driver `crates/playwright/build.rs` pins. `DRIVER_VERSION` records which
-one.
+`packages/protocol/spec/` in the Playwright repository at the source
+commit recorded in the pinned `patchright-core` npm metadata.
+`DRIVER_VERSION` records the Patchright package version.
 
 It is vendored rather than fetched on demand so that **a driver bump shows
 its wire-contract delta as a diff in the bump commit**. That matters
@@ -18,7 +18,7 @@ with no error anywhere and every existing test still passing.
 Part of bumping the driver, after `PLAYWRIGHT_VERSION` moves:
 
 ```bash
-cargo xtask sync-protocol-spec     # fetches at the newly pinned tag
+cargo xtask sync-protocol-spec     # fetches at the newly pinned driver's source commit
 git diff protocol-spec             # this diff is the review
 ```
 

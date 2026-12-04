@@ -10,6 +10,8 @@ use playwright_rs_trace::{ActionPhase, NetworkEntry, TraceError, TraceEvent, Tra
 use std::io::Cursor;
 
 const BASIC_FIXTURE: &[u8] = include_bytes!("fixtures/basic.trace.zip");
+const PATCHRIGHT_FIXTURE: &[u8] = include_bytes!("fixtures/patchright.trace.zip");
+const PATCHRIGHT_FIXTURE_DRIVER: &str = "patchright@1.64.3";
 
 /// A trace from the last driver that wrote v8. Kept so the v8 paths stay
 /// covered by a real recording once the bundled driver moved past them.
@@ -18,14 +20,29 @@ const BASIC_V8_FIXTURE: &[u8] = include_bytes!("fixtures/basic-v8.trace.zip");
 /// A trace from the last driver that wrote v9, kept for the same reason.
 const BASIC_V9_FIXTURE: &[u8] = include_bytes!("fixtures/basic-v9.trace.zip");
 
-/// Driver the fixture was recorded with. `cargo xtask verify-driver-version`
-/// anchors this to `build.rs`'s `PLAYWRIGHT_VERSION`, so bumping the driver
-/// without regenerating the fixture fails a gate instead of quietly leaving
-/// the parser untested against the format it will actually meet.
+/// Driver that recorded this fixture, including the console events it tests.
 const FIXTURE_DRIVER: &str = "playwright@1.65.1";
 
 fn open_basic() -> TraceReader<Cursor<&'static [u8]>> {
     TraceReader::open(Cursor::new(BASIC_FIXTURE)).expect("open basic fixture")
+}
+
+#[test]
+fn reads_a_completed_click_from_patchright() -> Result<(), TraceError> {
+    let mut reader = TraceReader::open(Cursor::new(PATCHRIGHT_FIXTURE))?;
+    let version = PATCHRIGHT_FIXTURE_DRIVER
+        .strip_prefix("patchright@")
+        .unwrap();
+    assert_eq!(reader.context().playwright_version, version);
+
+    let actions = reader.actions()?.collect::<Result<Vec<_>, _>>()?;
+    let click = actions
+        .iter()
+        .find(|action| action.method == "click")
+        .unwrap();
+    assert!(click.end_time.is_some());
+    assert!(click.error.is_none());
+    Ok(())
 }
 
 #[test]
@@ -39,8 +56,7 @@ fn opens_basic_fixture_and_reads_context() {
         .expect("FIXTURE_DRIVER is written in playwright@<version> form");
     assert_eq!(
         ctx.playwright_version, expected_driver,
-        "fixture was recorded with a different driver; \
-         run `cargo xtask regenerate-trace-fixture`"
+        "fixture was recorded with a different driver"
     );
 }
 

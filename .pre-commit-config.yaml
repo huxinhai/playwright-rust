@@ -65,11 +65,12 @@ repos:
         types: [rust]
         pass_filenames: false
 
-      # 4. Run tests (CI's main test step; its stress step runs ignored tests)
+      # 4. Run the tests that use the bundled Patchright driver. CI also runs
+      # the inherited integration binary against a separate Playwright fixture.
       - id: cargo-nextest
         name: cargo nextest run
-        description: Run unit and integration tests with nextest
-        entry: cargo nextest run --workspace --all-features
+        description: Run unit tests and the Patchright smoke test with nextest
+        entry: cargo nextest run --workspace --all-features -E 'not binary(integration)'
         language: system
         types: [rust]
         pass_filenames: false

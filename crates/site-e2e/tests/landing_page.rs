@@ -538,7 +538,7 @@ async fn dev_build_reflects_unreleased_state() {
 
     // The dev build installs from git (main HEAD), not the crates.io version.
     expect(page.locator("#install"))
-        .to_contain_text("git = \"https://github.com/padamson/playwright-rust\"")
+        .to_contain_text("git = \"https://github.com/huxinhai/playwright-rust\"")
         .await
         .expect("dev build's install block uses a git dependency");
 
@@ -556,11 +556,11 @@ async fn dev_build_reflects_unreleased_state() {
         "dev build shows the unreleased crates.io badge"
     );
     let pw_badge = page
-        .locator("#hero-badges img[alt='Playwright 1.65.1']")
+        .locator("#hero-badges img[alt='Patchright 1.64.3']")
         .count()
         .await
         .expect("count Playwright badge");
-    assert_eq!(pw_badge, 1, "dev build shows the 1.65.1 Playwright badge");
+    assert_eq!(pw_badge, 1, "dev build shows the Patchright 1.64.3 badge");
 
     // Dogfood the screencast API (shipped in 0.15.0): record the page with
     // cursor decoration and save a frame as the DogfoodBanner's receipt (the
@@ -676,15 +676,11 @@ async fn deployed_snapshot_is_sound() {
 
     if version == "dev" {
         expect(page.locator("#install"))
-            .to_contain_text("git = \"https://github.com/padamson/playwright-rust\"")
+            .to_contain_text("git = \"https://github.com/huxinhai/playwright-rust\"")
             .await
             .expect("dev snapshot installs from git");
     } else {
-        // Invariants that are only true at release time, which is exactly when
-        // this runs. `cargo xtask verify-driver-version` cannot cover the first
-        // one: it anchors only PLAYWRIGHT_DEV, because the released value
-        // legitimately lags main between releases.
-        let badge = format!("Playwright {}", playwright_rs::PLAYWRIGHT_VERSION);
+        let badge = format!("Patchright {}", playwright_rs::PLAYWRIGHT_VERSION);
         let count = page
             .locator(format!("#hero-badges img[alt='{badge}']"))
             .count()
@@ -693,7 +689,7 @@ async fn deployed_snapshot_is_sound() {
         assert_eq!(
             count, 1,
             "release snapshot must advertise the driver it bundles ({badge}); \
-             PLAYWRIGHT_RELEASED in hero.rs is stale"
+             PATCHRIGHT_VERSION in hero.rs is stale"
         );
 
         let minor = version.split('.').take(2).collect::<Vec<_>>().join(".");
